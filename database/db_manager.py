@@ -8,6 +8,12 @@ class DatabaseManager:
     def __init__(self):
         self.connection = get_connection()
 
+    def commit(self):
+        self.connection.commit()
+
+    def rollback(self):
+        self.connection.rollback()
+
     def save_repository(self, repository):
 
         query = """
@@ -58,7 +64,7 @@ class DatabaseManager:
 
             repository_id = cursor.fetchone()[0]
 
-            self.connection.commit()
+            
 
             cursor.close()
 
@@ -90,7 +96,7 @@ class DatabaseManager:
 
             run_id = cursor.fetchone()[0]
 
-            self.connection.commit()
+
 
             cursor.close()
 
@@ -144,7 +150,7 @@ class DatabaseManager:
                 )
             )
 
-            self.connection.commit()
+            
 
             cursor.close()
 
@@ -190,7 +196,7 @@ class DatabaseManager:
 
             cursor.executemany(query, records)
 
-            self.connection.commit()
+            
 
             cursor.close()
 
@@ -242,7 +248,7 @@ class DatabaseManager:
 
             cursor.executemany(query, records)
 
-            self.connection.commit()
+            
 
             cursor.close()
 
@@ -305,7 +311,7 @@ class DatabaseManager:
 
             cursor.executemany(query, records)
 
-            self.connection.commit()
+            
 
             cursor.close()
 

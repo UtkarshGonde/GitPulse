@@ -44,7 +44,7 @@ def test_save_repository(manager_setup):
 
     assert result == 10
     connection.cursor.return_value.execute.assert_called_once()
-    connection.commit.assert_called_once()
+    
 
 
 def test_start_collection_run(manager_setup):
@@ -55,7 +55,7 @@ def test_start_collection_run(manager_setup):
 
     assert result == 25
     connection.cursor.return_value.execute.assert_called_once()
-    connection.commit.assert_called_once()
+    
 
 
 def test_finish_collection_run(manager_setup):
@@ -71,7 +71,7 @@ def test_finish_collection_run(manager_setup):
     )
 
     connection.cursor.return_value.execute.assert_called_once()
-    connection.commit.assert_called_once()
+    
 
 
 def test_save_languages(manager_setup):
@@ -88,7 +88,7 @@ def test_save_languages(manager_setup):
 
     assert cursor.executemany.call_count == 1
     assert len(cursor.executemany.call_args[0][1]) == 2
-    connection.commit.assert_called_once()
+    
 
 
 def test_save_contributors(manager_setup):
@@ -110,8 +110,7 @@ def test_save_contributors(manager_setup):
 
     assert cursor.executemany.call_count == 1
     assert len(cursor.executemany.call_args[0][1]) == 1
-    connection.commit.assert_called_once()
-
+    
 
 def test_save_commits(manager_setup):
     manager, connection = manager_setup
@@ -136,7 +135,7 @@ def test_save_commits(manager_setup):
 
     assert cursor.executemany.call_count == 1
     assert len(cursor.executemany.call_args[0][1]) == 1
-    connection.commit.assert_called_once()
+    
 
 
 def test_empty_dataframes_skip_database_operations(manager_setup):

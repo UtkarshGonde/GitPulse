@@ -38,6 +38,8 @@ class StoragePipeline:
 
             repository_id = self.db.save_repository(repository)
 
+            self.db.commit()
+
             print("[SUCCESS] Repository saved.")
 
             # STEP 2: Start collection run
@@ -45,6 +47,8 @@ class StoragePipeline:
             print("\n[2/5] Starting collection run...")
 
             run_id = self.db.start_collection_run(repository_id)
+
+            self.db.commit()
 
             print(f"[SUCCESS] Collection run ID: {run_id}")
 
@@ -87,8 +91,8 @@ class StoragePipeline:
             # Complete collection run
 
             collection_status = processed_data.get(
-                        "collection_status",
-                        "success"
+                "collection_status",
+                "success"
             )
 
             self.db.finish_collection_run(
@@ -99,6 +103,9 @@ class StoragePipeline:
                 contributor_records=len(contributors_df),
                 commit_records=len(commits_df)
             )
+
+            # Commit all collection data together
+            self.db.commit()
 
             print("\n================================")
             print("      STORAGE SUMMARY")
@@ -119,6 +126,16 @@ class StoragePipeline:
 
             print(f"\n[ERROR] Database storage failed: {error}")
 
+            # Roll back all uncommitted collection data
+            try:
+                self.db.rollback()
+            except Exception as rollback_error:
+                print(
+                    "[ERROR] Database rollback failed:",
+                    rollback_error
+                )
+
+            # Record the failed collection run separately
             if run_id is not None:
 
                 try:
@@ -128,7 +145,15 @@ class StoragePipeline:
                         error_message=str(error)
                     )
 
+                    self.db.commit()
+
                 except Exception as tracking_error:
+
+                    try:
+                        self.db.rollback()
+                    except Exception:
+                        pass
+
                     print(
                         "[ERROR] Could not update collection status:",
                         tracking_error
