@@ -177,3 +177,42 @@ def test_storage_pipeline_converts_missing_values(mock_db_class):
 
     assert saved_repository["description"] is None
     mock_db.close.assert_called_once()
+
+
+@patch("src.storage_pipeline.DatabaseManager")
+def test_storage_pipeline_partial_collection(mock_db_class):
+
+    mock_db = mock_db_class.return_value
+    mock_db.save_repository.return_value = 10
+    mock_db.start_collection_run.return_value = 25
+
+    processed_data = {
+        "repository": pd.DataFrame([
+            {
+                "repository_name": "test/repo",
+                "description": "Test repository",
+                "stars": 100,
+                "html_url": "https://github.com/test/repo"
+            }
+        ]),
+        "languages": pd.DataFrame(),
+        "contributors": pd.DataFrame(),
+        "commits": pd.DataFrame(),
+        "collection_status": "partial"
+    }
+
+    pipeline = StoragePipeline()
+    result = pipeline.run(processed_data)
+
+    assert result is True
+
+    mock_db.finish_collection_run.assert_called_once_with(
+        run_id=25,
+        status="partial",
+        repository_records=1,
+        language_records=0,
+        contributor_records=0,
+        commit_records=0
+    )
+
+    mock_db.close.assert_called_once()

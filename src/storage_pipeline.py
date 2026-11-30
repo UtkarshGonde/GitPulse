@@ -86,9 +86,14 @@ class StoragePipeline:
 
             # Complete collection run
 
+            collection_status = processed_data.get(
+                        "collection_status",
+                        "success"
+            )
+
             self.db.finish_collection_run(
                 run_id=run_id,
-                status="success",
+                status=collection_status,
                 repository_records=1,
                 language_records=len(languages_df),
                 contributor_records=len(contributors_df),
@@ -104,6 +109,7 @@ class StoragePipeline:
             print(f"Languages: {len(languages_df)}")
             print(f"Contributors: {len(contributors_df)}")
             print(f"Commits: {len(commits_df)}")
+            print(f"Collection Status: {collection_status}")
 
             print("\n[SUCCESS] All data stored successfully.")
 

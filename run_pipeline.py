@@ -1,18 +1,31 @@
-
 from src.pipeline import GitHubPipeline
 
 
-pipeline = GitHubPipeline()
+def main():
 
-data = pipeline.run(
-    owner="python",
-    repo="cpython"
-)
+    print("\n================================")
+    print("       GITPULSE PIPELINE")
+    print("================================")
 
-if data:
+    owner = input("\nEnter GitHub username: ").strip()
+    repo = input("Enter repository name: ").strip()
 
-    print("\nGitPulse successfully collected repository data.")
+    if not owner or not repo:
+        print("\nOwner and repository name are required.")
+        return
 
-else:
+    pipeline = GitHubPipeline()
 
-    print("\nGitPulse pipeline execution failed.")
+    data = pipeline.run(
+        owner=owner,
+        repo=repo
+    )
+
+    if data:
+        print("\nGitPulse successfully collected repository data.")
+    else:
+        print("\nGitPulse pipeline execution failed.")
+
+
+if __name__ == "__main__":
+    main()

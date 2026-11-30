@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS collection_runs (
         ON DELETE CASCADE,
 
     CONSTRAINT chk_collection_status
-        CHECK (status IN ('running', 'success', 'failed'))
+        CHECK (status IN ('running', 'success', 'failed','partial'))
 
 );
 

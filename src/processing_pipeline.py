@@ -57,7 +57,8 @@ class ProcessingPipeline:
             "repository": repository_df,
             "languages": language_df,
             "contributors": contributor_df,
-            "commits": commit_df
+            "commits": commit_df,
+            "collection_status": raw_data.get("collection_status", "success")
 
         }
 

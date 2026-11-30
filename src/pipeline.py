@@ -67,12 +67,28 @@ class GitHubPipeline:
 
         pipeline_data = {
 
-            "repository": repository,
-            "languages": languages,
-            "contributors": contributors,
-            "commits": commits
+                "repository": repository,
+                "languages": languages,
+                "contributors": contributors,
+                "commits": commits,
+
+                "collection_status": (
+                    "success"
+                    if all(
+                        result is not None
+                        for result in [
+                            repository,
+                            languages,
+                            contributors,
+                            commits
+                        ]
+                    )
+                     else "partial"
+                )
 
         }
+
+        print("Collection Status:", pipeline_data["collection_status"])
 
         print("\n================================")
         print("       PIPELINE SUMMARY")
