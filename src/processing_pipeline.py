@@ -1,8 +1,8 @@
-
 from src.processors.repository_processor import RepositoryProcessor
 from src.processors.language_processor import LanguageProcessor
 from src.processors.contributor_processor import ContributorProcessor
 from src.processors.commit_processor import CommitProcessor
+from src.analytics.data_quality import DataQuality
 
 
 class ProcessingPipeline:
@@ -13,6 +13,7 @@ class ProcessingPipeline:
         self.language_processor = LanguageProcessor()
         self.contributor_processor = ContributorProcessor()
         self.commit_processor = CommitProcessor()
+        self.data_quality = DataQuality()
 
     def run(self, raw_data):
 
@@ -53,14 +54,42 @@ class ProcessingPipeline:
         print("[SUCCESS] Commit data processed.")
 
         processed_data = {
-
             "repository": repository_df,
             "languages": language_df,
             "contributors": contributor_df,
             "commits": commit_df,
-            "collection_status": raw_data.get("collection_status", "success")
-
+            "collection_status": raw_data.get(
+                "collection_status", "success"
+            )
         }
+
+        # DATA QUALITY VALIDATION
+
+        print("\n================================")
+        print("       DATA QUALITY CHECK")
+        print("================================")
+
+        quality_results = self.data_quality.validate(
+            processed_data
+        )
+
+        processed_data["data_quality"] = quality_results
+
+        for dataset_name, result in quality_results.items():
+
+            print(f"\n{dataset_name.title()}:")
+
+            print(f"  Status: {result['status']}")
+            print(f"  Records: {result['total_records']}")
+            print(f"  Duplicates: {result['duplicate_records']}")
+            print(f"  Missing values: {result['missing_values']}")
+            print(f"  Empty dataset: {result['empty_dataset']}")
+
+            if result["missing_required_columns"]:
+                print(
+                    "  Missing required columns:",
+                    result["missing_required_columns"]
+                )
 
         print("\n================================")
         print("      PROCESSING SUMMARY")
@@ -68,10 +97,13 @@ class ProcessingPipeline:
 
         for name, dataframe in processed_data.items():
 
-            print(
-                f"{name.title()}: "
-                f"{len(dataframe)} records"
-            )
+            if hasattr(dataframe, "__len__") and not isinstance(
+                dataframe, dict
+            ):
+                print(
+                    f"{name.title()}: "
+                    f"{len(dataframe)} records"
+                )
 
         print("\nData processing completed successfully.")
 
