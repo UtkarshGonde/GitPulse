@@ -36,7 +36,7 @@ CI (`.github/workflows/ci.yml`) runs `pytest -v` on Python 3.11 for pushes/PRs t
 Three stages, each a class with a `run()` method, chained by `run_full_pipeline.py` per selected repository:
 
 1. **Extract** — `src/pipeline.py::GitHubPipeline.run(owner, repo)`
-   Calls four collectors in `src/collectors/` (repository, language, contributor, commit), each wrapping `src/api/github_client.py::GitHubClient`. Collectors flatten GitHub JSON into lists of dicts. Error convention: client/collector methods catch request errors and **return `None`** rather than raising. Repository failure aborts the pipeline; other failures continue and set `collection_status = "partial"` (otherwise `"success"`). Returns a dict keyed `repository`, `languages`, `contributors`, `commits`, `collection_status`.
+   Calls four collectors in `src/collectors/` (repository, language, contributor, commit), each wrapping `src/api/github_client.py::GitHubClient`. All HTTP goes through `GitHubClient._request`, which retries 429 / rate-limited 403 (honouring `Retry-After` / `X-RateLimit-Reset`, max 60s wait) and 5xx (exponential backoff), up to 3 retries. List endpoints use `_get_paginated_data`, which follows `Link` headers. Commits are limited to the last `CommitCollector.HISTORY_DAYS` (365) via GitHub's `since` parameter. Collectors flatten GitHub JSON into lists of dicts. Error convention: client/collector methods catch request errors and **return `None`** rather than raising. Repository failure aborts the pipeline; other failures continue and set `collection_status = "partial"` (otherwise `"success"`). Returns a dict keyed `repository`, `languages`, `contributors`, `commits`, `collection_status`.
 
 2. **Transform** — `src/processing_pipeline.py::ProcessingPipeline.run(raw_data)`
    Each `src/processors/*` turns its raw slice into a pandas DataFrame (must handle `None` input). Then adds `data_quality` (`src/analytics/data_quality.py` — per-DataFrame duplicate/missing-value/required-column checks; `REQUIRED_COLUMNS` defines the contract) and `repository_metrics` (`src/analytics/repository_analytics.py`). Output dict keeps the same four keys as DataFrames plus those extras.
@@ -54,9 +54,10 @@ Three stages, each a class with a `run()` method, chained by `run_full_pipeline.
 
 ### Known limitations
 
-- `GitHubClient.get_repository_commits` fetches only the first page (100 commits); repos and contributors use `_get_paginated_data`, which follows `Link` headers.
+- GitHub's `since` filters by committer date, but `commit_date` stores the author date, so some stored commits can predate the 12-month window.
+- If any page of a paginated call fails after retries, the whole call returns `None` (pages already fetched are discarded) and the run becomes `partial`.
 - Pipeline stages report progress via `print()`, not logging.
 
 ## Testing conventions
 
-Tests mock dependencies at the import site of the module under test, e.g. `@patch("src.pipeline.CommitCollector")`, `@patch("src.storage_pipeline.DatabaseManager")`, or `monkeypatch.setattr("database.db_manager.get_connection", ...)`. No test touches the network or a real database.
+Tests mock dependencies at the import site of the module under test (patch `src.api.github_client.time.sleep` when testing retries), e.g. `@patch("src.pipeline.CommitCollector")`, `@patch("src.storage_pipeline.DatabaseManager")`, or `monkeypatch.setattr("database.db_manager.get_connection", ...)`. No test touches the network or a real database.
