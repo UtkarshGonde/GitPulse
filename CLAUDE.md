@@ -48,9 +48,11 @@ Three stages, each a class with a `run()` method, chained by `run_full_pipeline.
    - On error: rollback, then mark the run `failed` with `error_message` in a separate commit.
    - `DatabaseManager` save methods do not commit; the caller (`StoragePipeline`) owns commits.
 
+4. **Read / analyse** (for the dashboard) — `database/analytics_queries.py::AnalyticsQueries` returns DataFrames (read-only; rolls back after each read). Pure-pandas analytics in `src/analytics/` (`commit_analytics`, `contributor_analytics`, `language_analytics`, `run_analytics`, `repository_analytics.compare_repositories`) take those DataFrames and return summary dicts / chart-ready DataFrames; they never touch the DB.
+
 ### Database (`database/schema.sql`)
 
-`repositories` is upserted on `(repository_name, html_url)`. Every collection creates a `collection_runs` row (status ∈ `running|success|failed|partial`, enforced by CHECK). `languages` and `contributors` are snapshots per run (unique on `repository_id, run_id, ...`), while `commits` are deduplicated across runs (unique on `repository_id, sha`). Child tables FK to `repositories` with `ON DELETE CASCADE`.
+`repositories` is upserted on `(repository_name, html_url)`. Every collection creates a `collection_runs` row (status ∈ `running|success|failed|partial`, enforced by CHECK). `languages` and `contributors` are snapshots per run (unique on `repository_id, run_id, ...`), while `commits` are deduplicated across runs (unique on `repository_id, sha`). Child tables FK to `repositories` with `ON DELETE CASCADE`. Consequently, read commits per repository (their `run_id` is the run that first saw them), but read languages/contributors from the latest `run_id` present in that table for the repo.
 
 ### Known limitations
 
