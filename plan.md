@@ -22,7 +22,7 @@ Status legend: [x] done · [~] in progress · [ ] to do
 
 ## Phase 1 — Housekeeping
 - [x] Commit the in-progress work above (analytics and CLAUDE.md as separate commits)
-- [ ] Match the local Python version (venv is 3.9) with CI (3.11)
+- [x] Match the local Python version with CI (venv rebuilt on 3.11)
 - [x] Move the manual root scripts to `scripts/check_*.py`
 
 ## Phase 2 — Data completeness (needed for correct trends)
