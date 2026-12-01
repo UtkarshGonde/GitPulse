@@ -16,14 +16,14 @@ Status legend: [x] done · [~] in progress · [ ] to do
 - [x] Transactional storage with rollback and failed-run tracking (`src/storage_pipeline.py`)
 - [x] Interactive command-line runner for multiple repos (`run_full_pipeline.py`)
 - [x] pytest suite (57 tests) and GitHub Actions CI
-- [~] Repository metrics: stars, forks, ratios (`src/analytics/repository_analytics.py`, not committed)
-- [~] UTC fix for `commit_month` (`src/processors/commit_processor.py`, not committed)
-- [~] `CLAUDE.md` (not committed)
+- [x] Repository metrics: stars, forks, ratios (`src/analytics/repository_analytics.py`)
+- [x] UTC fix for `commit_month` (`src/processors/commit_processor.py`)
+- [x] `CLAUDE.md`
 
 ## Phase 1 — Housekeeping
-- [ ] Commit the in-progress work above (analytics and CLAUDE.md as separate commits)
+- [x] Commit the in-progress work above (analytics and CLAUDE.md as separate commits)
 - [ ] Match the local Python version (venv is 3.9) with CI (3.11)
-- [ ] Remove or move the manual `test_*.py` scripts in the repo root (e.g. to `scripts/`)
+- [x] Move the manual root scripts to `scripts/check_*.py`
 
 ## Phase 2 — Data completeness (needed for correct trends)
 - [ ] Fetch all commits, not just the first 100: switch `get_repository_commits` to `_get_paginated_data`

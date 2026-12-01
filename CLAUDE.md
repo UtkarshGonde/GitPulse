@@ -23,7 +23,7 @@ python run_pipeline.py                # interactive: extract only for a single o
 
 CI (`.github/workflows/ci.yml`) runs `pytest -v` on Python 3.11 for pushes/PRs to `main`. There is no linter configured.
 
-The `test_*.py` files in the repo root are ad-hoc manual scripts that hit the real API/DB; they are not collected by pytest. Real tests are in `tests/` and mock all external I/O.
+`scripts/check_*.py` are manual smoke checks that hit the real GitHub API/DB. Run them from the repo root as modules so `src`/`database` imports resolve, e.g. `python -m scripts.check_github_connection`. Real tests are in `tests/` and mock all external I/O.
 
 ## Configuration
 
