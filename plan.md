@@ -32,13 +32,14 @@ Status legend: [x] done · [~] in progress · [ ] to do
 - [x] Tests for commit pagination and rate-limit handling
 
 ## Phase 3 — Analytics layer (reads from Postgres)
-- [ ] Read queries in `database/` (list repositories, latest successful run per repo)
-- [ ] Commit activity: commits per month, active days, most recent commit
-- [ ] Contributor analytics: top contributors, share of commits from the top contributor ("bus factor" signal)
-- [ ] Language analytics: language share per repo and across all repos
-- [ ] Comparison across repos (stars, forks, commit activity side by side)
-- [ ] Collection run history and data quality summary
-- [ ] Unit tests for each analytics function (mocked DB, matching the existing test style)
+- [x] Read queries in `database/analytics_queries.py` (repositories, commits, latest languages/contributors, run history)
+- [x] Commit activity: commits per month, by weekday, top authors, active days (`commit_analytics.py`)
+- [x] Contributor analytics: top contributors, top contributor share, bus factor (`contributor_analytics.py`)
+- [x] Language analytics: language share per repo and across all repos (`language_analytics.py`)
+- [x] Comparison across repos (`RepositoryAnalytics.compare_repositories`)
+- [x] Collection run history summary (`run_analytics.py`)
+- [ ] Persist data quality results (currently only printed, not stored), so the dashboard can show them
+- [x] Unit tests for each analytics function and query (mocked DB)
 
 ## Phase 4 — Streamlit dashboard
 - [ ] App entry point (e.g. `app.py`) launched with `streamlit run app.py`
