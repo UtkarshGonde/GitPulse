@@ -4,15 +4,16 @@ Loads everything the dashboard shows from Postgres, once per cache TTL.
 Views call get_data(); tests replace it with a fixture.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import pandas as pd
 import streamlit as st
 
+from config import settings
 from database.analytics_queries import AnalyticsQueries
 
 
-CACHE_TTL_SECONDS = 300
+CACHE_TTL_SECONDS = settings.DASHBOARD_CACHE_TTL_SECONDS
 
 
 @dataclass
@@ -22,6 +23,7 @@ class DashboardData:
     languages: pd.DataFrame
     contributors: pd.DataFrame
     runs: pd.DataFrame
+    data_quality: pd.DataFrame = field(default_factory=pd.DataFrame)
 
     def repository_names(self):
         return dict(zip(
@@ -46,6 +48,7 @@ def fetch_data():
             languages=queries.get_latest_languages(),
             contributors=queries.get_latest_contributors(),
             runs=queries.get_collection_runs(),
+            data_quality=queries.get_latest_data_quality(),
         )
 
     finally:

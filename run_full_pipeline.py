@@ -1,10 +1,13 @@
 from src.api.github_client import GitHubClient
+from src.logging_config import setup_logging
 from src.pipeline import GitHubPipeline
 from src.processing_pipeline import ProcessingPipeline
 from src.storage_pipeline import StoragePipeline
 
 
 def main():
+
+    setup_logging()
 
     print("\n================================")
     print("       GITPULSE FULL PIPELINE")

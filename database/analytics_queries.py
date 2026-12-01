@@ -1,5 +1,6 @@
 import pandas as pd
 
+from config import settings
 from database.connection import get_connection
 
 
@@ -12,7 +13,7 @@ class AnalyticsQueries:
     snapshots per run, so the latest run that stored them is used.
     """
 
-    COMMIT_HISTORY_DAYS = 365
+    COMMIT_HISTORY_DAYS = settings.COMMIT_HISTORY_DAYS
 
     def __init__(self):
         self.connection = get_connection()
@@ -173,6 +174,43 @@ class AnalyticsQueries:
             WHERE (%(repository_id)s IS NULL
                    OR cr.repository_id = %(repository_id)s)
             ORDER BY cr.id DESC;
+        """
+
+        return self._fetch_dataframe(
+            query,
+            {"repository_id": repository_id}
+        )
+
+    def get_latest_data_quality(self, repository_id=None):
+        """
+        Data quality results from each repository's most recent run
+        that recorded them.
+        """
+
+        query = """
+            SELECT
+                q.repository_id,
+                r.repository_name,
+                q.run_id,
+                q.dataset,
+                q.status,
+                q.total_records,
+                q.duplicate_records,
+                q.missing_values,
+                q.missing_required_columns,
+                q.empty_dataset
+            FROM data_quality_results q
+            JOIN repositories r ON r.id = q.repository_id
+            JOIN (
+                SELECT repository_id, MAX(run_id) AS run_id
+                FROM data_quality_results
+                GROUP BY repository_id
+            ) latest
+              ON latest.repository_id = q.repository_id
+             AND latest.run_id = q.run_id
+            WHERE (%(repository_id)s IS NULL
+                   OR q.repository_id = %(repository_id)s)
+            ORDER BY r.repository_name, q.dataset;
         """
 
         return self._fetch_dataframe(

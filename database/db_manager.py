@@ -1,6 +1,11 @@
+import json
+import logging
 
 from database.connection import get_connection
 import pandas as pd
+
+
+logger = logging.getLogger(__name__)
 
 
 class DatabaseManager:
@@ -200,7 +205,7 @@ class DatabaseManager:
 
             cursor.close()
 
-            print(f"Saved {len(records)} language records.")
+            logger.info(f"Saved {len(records)} language records.")
 
         except Exception:
 
@@ -252,7 +257,7 @@ class DatabaseManager:
 
             cursor.close()
 
-            print(f"Saved {len(records)} contributor records.")
+            logger.info(f"Saved {len(records)} contributor records.")
 
         except Exception:
 
@@ -315,7 +320,7 @@ class DatabaseManager:
 
             cursor.close()
 
-            print(f"Saved {len(records)} commit records.")
+            logger.info(f"Saved {len(records)} commit records.")
 
         except Exception:
 
@@ -323,6 +328,64 @@ class DatabaseManager:
 
             raise
 
+
+    def save_data_quality(self, repository_id, run_id, quality_results):
+        """
+        Store DataQuality.validate() output: one row per dataset.
+        """
+
+        if not quality_results:
+            return
+
+        query = """
+            INSERT INTO data_quality_results (
+                repository_id,
+                run_id,
+                dataset,
+                status,
+                total_records,
+                duplicate_records,
+                missing_values,
+                missing_values_by_column,
+                missing_required_columns,
+                empty_dataset
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (run_id, dataset)
+            DO NOTHING;
+        """
+
+        try:
+
+            cursor = self.connection.cursor()
+
+            records = [
+                (
+                    repository_id,
+                    run_id,
+                    dataset,
+                    result["status"],
+                    int(result["total_records"]),
+                    int(result["duplicate_records"]),
+                    int(result["missing_values"]),
+                    json.dumps(result.get("missing_values_by_column", {})),
+                    json.dumps(result.get("missing_required_columns", [])),
+                    bool(result["empty_dataset"])
+                )
+                for dataset, result in quality_results.items()
+            ]
+
+            cursor.executemany(query, records)
+
+            cursor.close()
+
+            logger.info(f"Saved {len(records)} data quality records.")
+
+        except Exception:
+
+            self.connection.rollback()
+
+            raise
 
     def close(self):
 

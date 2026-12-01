@@ -84,3 +84,13 @@ def test_close(queries_setup):
     queries.close()
 
     connection.close.assert_called_once()
+
+
+def test_get_latest_data_quality_filters_by_repository(queries_setup):
+    queries, _, cursor = queries_setup
+
+    queries.get_latest_data_quality(3)
+
+    query, params = cursor.execute.call_args.args
+    assert "data_quality_results" in query
+    assert params == {"repository_id": 3}

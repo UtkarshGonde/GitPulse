@@ -16,7 +16,7 @@ pytest -v                                                        # all tests (te
 pytest tests/test_processing_pipeline.py                         # one file
 pytest tests/test_pipeline.py::test_pipeline_partial             # one test
 
-python database/create_tables.py      # apply database/schema.sql (idempotent, CREATE TABLE IF NOT EXISTS)
+python -m database.create_tables      # apply database/schema.sql (idempotent, CREATE TABLE IF NOT EXISTS)
 python run_full_pipeline.py           # interactive: username -> pick repos -> extract/process/store
 python run_pipeline.py                # interactive: extract only for a single owner/repo, no DB
 streamlit run app.py                  # dashboard on http://localhost:8501 (reads Postgres; data cached 5 min)
@@ -32,6 +32,14 @@ CI (`.github/workflows/ci.yml`) runs `pytest -v` on Python 3.11 for pushes/PRs t
 - `DATABASE_URL` — required by `database/connection.py` (psycopg2); raises if missing.
 - `GITHUB_TOKEN` — optional; without it GitHub's unauthenticated rate limit applies.
 
+Tunables (timeouts, retries, `COMMIT_HISTORY_DAYS`, log level/dir, dashboard cache TTL) live in `config/settings.py`, each overridable by an env var of the same name. Read them from there rather than hard-coding; class attributes such as `GitHubClient.MAX_RETRIES` and `CommitCollector.HISTORY_DAYS` are initialised from it.
+
+Scripts inside packages (`database/`, `scripts/`) must be run as modules from the repo root (`python -m database.create_tables`); running them by path breaks the `database`/`src` imports.
+
+## Logging
+
+Library code uses `logger = logging.getLogger(__name__)`, never `print()`. Entry points call `src.logging_config.setup_logging()`, which sends plain messages to the console and timestamped lines to `logs/gitpulse.log`. `print()` is reserved for the interactive CLI prompts/menus in `run_*.py` and the standalone scripts.
+
 ## Architecture
 
 Three stages, each a class with a `run()` method, chained by `run_full_pipeline.py` per selected repository:
@@ -45,7 +53,7 @@ Three stages, each a class with a `run()` method, chained by `run_full_pipeline.
 3. **Load** — `src/storage_pipeline.py::StoragePipeline.run(processed_data)`
    Uses `database/db_manager.py::DatabaseManager` (raw psycopg2 SQL, no ORM). Transaction design matters:
    - Repository upsert and `collection_runs` row are committed first (so the run record survives failures).
-   - Languages, contributors, commits, and `finish_collection_run` are committed together as one transaction.
+   - Languages, contributors, commits, data quality results (`data_quality_results` table) and `finish_collection_run` are committed together as one transaction.
    - On error: rollback, then mark the run `failed` with `error_message` in a separate commit.
    - `DatabaseManager` save methods do not commit; the caller (`StoragePipeline`) owns commits.
 

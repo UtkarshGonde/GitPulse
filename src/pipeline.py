@@ -1,8 +1,12 @@
+import logging
 
 from src.collectors.repository_collector import RepositoryCollector
 from src.collectors.language_collector import LanguageCollector
 from src.collectors.contributor_collector import ContributorCollector
 from src.collectors.commit_collector import CommitCollector
+
+
+logger = logging.getLogger(__name__)
 
 
 class GitHubPipeline:
@@ -16,54 +20,54 @@ class GitHubPipeline:
 
     def run(self, owner, repo):
 
-        print("\n================================")
-        print("       GITPULSE PIPELINE")
-        print("================================")
+        logger.info("\n================================")
+        logger.info("       GITPULSE PIPELINE")
+        logger.info("================================")
 
-        print("\n[1/4] Collecting repository data...")
+        logger.info("\n[1/4] Collecting repository data...")
 
         repository = self.repository_collector.collect_repository(
             owner, repo
         )
 
         if repository is None:
-            print("Pipeline stopped: Repository collection failed.")
+            logger.error("Pipeline stopped: Repository collection failed.")
             return None
 
-        print("[SUCCESS] Repository data collected.")
+        logger.info("[SUCCESS] Repository data collected.")
 
-        print("\n[2/4] Collecting language statistics...")
+        logger.info("\n[2/4] Collecting language statistics...")
 
         languages = self.language_collector.collect_languages(
             owner, repo
         )
 
         if languages is None:
-            print("[WARNING] Language collection failed.")
+            logger.warning("[WARNING] Language collection failed.")
         else:
-            print("[SUCCESS] Language data collected.")
+            logger.info("[SUCCESS] Language data collected.")
 
-        print("\n[3/4] Collecting contributors...")
+        logger.info("\n[3/4] Collecting contributors...")
 
         contributors = self.contributor_collector.collect_contributors(
             owner, repo
         )
 
         if contributors is None:
-            print("[WARNING] Contributor collection failed.")
+            logger.warning("[WARNING] Contributor collection failed.")
         else:
-            print("[SUCCESS] Contributor data collected.")
+            logger.info("[SUCCESS] Contributor data collected.")
 
-        print("\n[4/4] Collecting commits...")
+        logger.info("\n[4/4] Collecting commits...")
 
         commits = self.commit_collector.collect_commits(
             owner, repo
         )
 
         if commits is None:
-            print("[WARNING] Commit collection failed.")
+            logger.warning("[WARNING] Commit collection failed.")
         else:
-            print("[SUCCESS] Commit data collected.")
+            logger.info("[SUCCESS] Commit data collected.")
 
         pipeline_data = {
 
@@ -88,20 +92,20 @@ class GitHubPipeline:
 
         }
 
-        print("Collection Status:", pipeline_data["collection_status"])
+        logger.info("Collection Status: %s", pipeline_data["collection_status"])
 
-        print("\n================================")
-        print("       PIPELINE SUMMARY")
-        print("================================")
+        logger.info("\n================================")
+        logger.info("       PIPELINE SUMMARY")
+        logger.info("================================")
 
-        print("Repository:", repository["repository_name"])
+        logger.info("Repository: %s", repository["repository_name"])
 
-        print("Languages:", len(languages or []))
+        logger.info("Languages: %s", len(languages or []))
 
-        print("Contributors:", len(contributors or []))
+        logger.info("Contributors: %s", len(contributors or []))
 
-        print("Commits:", len(commits or []))
+        logger.info("Commits: %s", len(commits or []))
 
-        print("\nPipeline execution completed.")
+        logger.info("\nPipeline execution completed.")
 
         return pipeline_data

@@ -1,13 +1,14 @@
 
 from datetime import datetime, timedelta, timezone
 
+from config import settings
 from src.api.github_client import GitHubClient
 
 
 class CommitCollector:
 
     # Only commits from this many days back are collected
-    HISTORY_DAYS = 365
+    HISTORY_DAYS = settings.COMMIT_HISTORY_DAYS
 
     def __init__(self):
         self.client = GitHubClient()

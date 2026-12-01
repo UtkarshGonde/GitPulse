@@ -69,7 +69,22 @@ def _sample_data():
         "error_message": [None, None],
     })
 
-    return DashboardData(repositories, commits, languages, contributors, runs)
+    data_quality = pd.DataFrame({
+        "repository_id": [1, 1],
+        "repository_name": ["octo/alpha", "octo/alpha"],
+        "run_id": [1, 1],
+        "dataset": ["commits", "languages"],
+        "status": ["passed", "failed"],
+        "total_records": [3, 2],
+        "duplicate_records": [0, 0],
+        "missing_values": [0, 1],
+        "missing_required_columns": [[], ["percentage"]],
+        "empty_dataset": [False, False],
+    })
+
+    return DashboardData(
+        repositories, commits, languages, contributors, runs, data_quality
+    )
 
 
 def _empty_data():
@@ -169,3 +184,10 @@ def test_database_error_shows_message(monkeypatch):
 
     assert not at.exception
     assert "DATABASE_URL" in at.error[0].value
+
+
+def test_health_shows_failed_quality_checks(sample_data):
+    at = _run_page("health")
+
+    assert [w.value for w in at.warning] == ["⚠️ 1 dataset check(s) failed."]
+    assert len(at.dataframe) == 2

@@ -1,7 +1,11 @@
+import logging
 
 import pandas as pd
 
 from database.db_manager import DatabaseManager
+
+
+logger = logging.getLogger(__name__)
 
 
 class StoragePipeline:
@@ -15,13 +19,13 @@ class StoragePipeline:
 
         try:
 
-            print("\n================================")
-            print("       DATABASE STORAGE")
-            print("================================")
+            logger.info("\n================================")
+            logger.info("       DATABASE STORAGE")
+            logger.info("================================")
 
             # STEP 1: Save repository
 
-            print("\n[1/5] Saving repository...")
+            logger.info("\n[1/6] Saving repository...")
 
             repository_df = processed_data["repository"]
 
@@ -40,21 +44,21 @@ class StoragePipeline:
 
             self.db.commit()
 
-            print("[SUCCESS] Repository saved.")
+            logger.info("[SUCCESS] Repository saved.")
 
             # STEP 2: Start collection run
 
-            print("\n[2/5] Starting collection run...")
+            logger.info("\n[2/6] Starting collection run...")
 
             run_id = self.db.start_collection_run(repository_id)
 
             self.db.commit()
 
-            print(f"[SUCCESS] Collection run ID: {run_id}")
+            logger.info(f"[SUCCESS] Collection run ID: {run_id}")
 
             # STEP 3: Save languages
 
-            print("\n[3/5] Saving languages...")
+            logger.info("\n[3/6] Saving languages...")
 
             languages_df = processed_data["languages"]
 
@@ -66,7 +70,7 @@ class StoragePipeline:
 
             # STEP 4: Save contributors
 
-            print("\n[4/5] Saving contributors...")
+            logger.info("\n[4/6] Saving contributors...")
 
             contributors_df = processed_data["contributors"]
 
@@ -78,7 +82,7 @@ class StoragePipeline:
 
             # STEP 5: Save commits
 
-            print("\n[5/5] Saving commits...")
+            logger.info("\n[5/6] Saving commits...")
 
             commits_df = processed_data["commits"]
 
@@ -86,6 +90,16 @@ class StoragePipeline:
                 repository_id,
                 run_id,
                 commits_df
+            )
+
+            # STEP 6: Save data quality results
+
+            logger.info("\n[6/6] Saving data quality results...")
+
+            self.db.save_data_quality(
+                repository_id,
+                run_id,
+                processed_data.get("data_quality", {})
             )
 
             # Complete collection run
@@ -107,33 +121,30 @@ class StoragePipeline:
             # Commit all collection data together
             self.db.commit()
 
-            print("\n================================")
-            print("      STORAGE SUMMARY")
-            print("================================")
+            logger.info("\n================================")
+            logger.info("      STORAGE SUMMARY")
+            logger.info("================================")
 
-            print(f"Repository ID: {repository_id}")
-            print(f"Collection Run ID: {run_id}")
-            print(f"Languages: {len(languages_df)}")
-            print(f"Contributors: {len(contributors_df)}")
-            print(f"Commits: {len(commits_df)}")
-            print(f"Collection Status: {collection_status}")
+            logger.info(f"Repository ID: {repository_id}")
+            logger.info(f"Collection Run ID: {run_id}")
+            logger.info(f"Languages: {len(languages_df)}")
+            logger.info(f"Contributors: {len(contributors_df)}")
+            logger.info(f"Commits: {len(commits_df)}")
+            logger.info(f"Collection Status: {collection_status}")
 
-            print("\n[SUCCESS] All data stored successfully.")
+            logger.info("\n[SUCCESS] All data stored successfully.")
 
             return True
 
         except Exception as error:
 
-            print(f"\n[ERROR] Database storage failed: {error}")
+            logger.error(f"\n[ERROR] Database storage failed: {error}")
 
             # Roll back all uncommitted collection data
             try:
                 self.db.rollback()
             except Exception as rollback_error:
-                print(
-                    "[ERROR] Database rollback failed:",
-                    rollback_error
-                )
+                logger.error("[ERROR] Database rollback failed: %s", rollback_error)
 
             # Record the failed collection run separately
             if run_id is not None:
@@ -154,10 +165,7 @@ class StoragePipeline:
                     except Exception:
                         pass
 
-                    print(
-                        "[ERROR] Could not update collection status:",
-                        tracking_error
-                    )
+                    logger.error("[ERROR] Could not update collection status: %s", tracking_error)
 
             return False
 

@@ -1,3 +1,4 @@
+import logging
 import os
 import time
 from datetime import timezone
@@ -5,16 +6,21 @@ from datetime import timezone
 import requests
 from dotenv import load_dotenv
 
+from config import settings
+
+
+logger = logging.getLogger(__name__)
+
 
 class GitHubClient:
 
     BASE_URL = "https://api.github.com"
     PER_PAGE = 100
-    TIMEOUT = 15
+    TIMEOUT = settings.GITHUB_TIMEOUT_SECONDS
 
     # Retry settings for rate limits and transient server errors
-    MAX_RETRIES = 3
-    MAX_WAIT_SECONDS = 60
+    MAX_RETRIES = settings.GITHUB_MAX_RETRIES
+    MAX_WAIT_SECONDS = settings.GITHUB_MAX_WAIT_SECONDS
     RETRYABLE_SERVER_ERRORS = (500, 502, 503, 504)
 
     def __init__(self):
@@ -56,9 +62,10 @@ class GitHubClient:
             if wait_seconds is None or attempt == self.MAX_RETRIES:
                 break
 
-            print(
-                f"GitHub API returned {response.status_code}; "
-                f"retrying in {wait_seconds:.0f}s..."
+            logger.warning(
+                "GitHub API returned %s; retrying in %.0fs...",
+                response.status_code,
+                wait_seconds
             )
 
             time.sleep(wait_seconds)
@@ -133,7 +140,7 @@ class GitHubClient:
             return results
 
         except (requests.exceptions.RequestException, ValueError) as error:
-            print(f"{error_label} API Error: {error}")
+            logger.error(f"{error_label} API Error: {error}")
             return None
 
     def get_repository(self, owner, repo):
@@ -144,7 +151,7 @@ class GitHubClient:
             return self._request(endpoint).json()
 
         except requests.exceptions.RequestException as error:
-            print(f"GitHub API Error: {error}")
+            logger.error(f"GitHub API Error: {error}")
             return None
 
     def get_user_repositories(self, username):
@@ -166,7 +173,7 @@ class GitHubClient:
             return self._request(endpoint).json()
 
         except requests.exceptions.RequestException as error:
-            print(f"Language API Error: {error}")
+            logger.error(f"Language API Error: {error}")
             return None
 
     def get_repository_contributors(self, owner, repo):

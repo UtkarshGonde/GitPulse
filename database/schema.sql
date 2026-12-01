@@ -176,3 +176,48 @@ CREATE TABLE IF NOT EXISTS commits (
         UNIQUE (repository_id, sha)
 
 );
+
+
+CREATE TABLE IF NOT EXISTS data_quality_results (
+
+    id SERIAL PRIMARY KEY,
+
+    repository_id INTEGER NOT NULL,
+
+    run_id INTEGER NOT NULL,
+
+    dataset VARCHAR(50) NOT NULL,
+
+    status VARCHAR(20) NOT NULL,
+
+    total_records INTEGER DEFAULT 0,
+
+    duplicate_records INTEGER DEFAULT 0,
+
+    missing_values INTEGER DEFAULT 0,
+
+    missing_values_by_column JSONB DEFAULT '{}'::jsonb,
+
+    missing_required_columns JSONB DEFAULT '[]'::jsonb,
+
+    empty_dataset BOOLEAN DEFAULT FALSE,
+
+    created_on TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT fk_quality_repository
+        FOREIGN KEY (repository_id)
+        REFERENCES repositories(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_quality_run
+        FOREIGN KEY (run_id)
+        REFERENCES collection_runs(id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT chk_quality_status
+        CHECK (status IN ('passed', 'failed')),
+
+    CONSTRAINT uq_quality_run_dataset
+        UNIQUE (run_id, dataset)
+
+);

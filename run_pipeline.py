@@ -1,7 +1,10 @@
+from src.logging_config import setup_logging
 from src.pipeline import GitHubPipeline
 
 
 def main():
+
+    setup_logging()
 
     print("\n================================")
     print("       GITPULSE PIPELINE")

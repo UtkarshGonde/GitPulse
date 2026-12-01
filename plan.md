@@ -38,7 +38,7 @@ Status legend: [x] done · [~] in progress · [ ] to do
 - [x] Language analytics: language share per repo and across all repos (`language_analytics.py`)
 - [x] Comparison across repos (`RepositoryAnalytics.compare_repositories`)
 - [x] Collection run history summary (`run_analytics.py`)
-- [ ] Persist data quality results (currently only printed, not stored), so the dashboard can show them
+- [x] Persist data quality results (`data_quality_results` table), shown on the Pipeline health page
 - [x] Unit tests for each analytics function and query (mocked DB)
 
 ## Phase 4 — Streamlit dashboard
@@ -50,10 +50,11 @@ Status legend: [x] done · [~] in progress · [ ] to do
 - [ ] Optional: start a new collection from the dashboard (username → repos), not done; collection stays in the CLI for now
 
 ## Phase 5 — Hardening and docs
-- [ ] Replace `print()` with `logging`, writing to `logs/`
-- [ ] Central settings (timeouts, page caps, etc.) in `config/`
-- [ ] Optional: export reports (CSV/HTML) to `reports/`
-- [ ] Full README: setup, `.env` variables, database setup, running the pipeline and the dashboard, screenshots
+- [x] Replace `print()` with `logging`, writing to `logs/gitpulse.log`
+- [x] Central settings with env overrides in `config/settings.py`
+- [ ] Optional: export reports (CSV/HTML) to `reports/`, not done
+- [x] Full README: setup, `.env` variables, database setup, running the pipeline and the dashboard
+- [ ] README screenshots of the dashboard
 
 ---
 

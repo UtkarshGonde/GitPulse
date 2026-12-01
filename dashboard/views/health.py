@@ -68,6 +68,8 @@ def render():
         },
     )
 
+    _render_data_quality(data.data_quality)
+
     failed = runs[runs["error_message"].notna()]
 
     if not failed.empty:
@@ -78,3 +80,60 @@ def render():
                 f"{format_timestamp(run['started_at'])}\n\n"
                 f"{run['error_message']}"
             )
+
+
+QUALITY_LABELS = {"passed": "✅ Passed", "failed": "❌ Failed"}
+
+
+def _render_data_quality(quality):
+
+    section(
+        "Data quality",
+        "Checks from each repository's latest run: duplicates, missing "
+        "values, and required columns"
+    )
+
+    if quality.empty:
+        st.info(
+            "No data quality results stored yet. They are saved from "
+            "the next pipeline run onwards."
+        )
+        return
+
+    failed_checks = int((quality["status"] == "failed").sum())
+
+    if failed_checks:
+        st.warning(f"⚠️ {failed_checks} dataset check(s) failed.")
+
+    st.dataframe(
+        quality.assign(
+            status=quality["status"].map(
+                lambda value: QUALITY_LABELS.get(value, value)
+            ),
+            missing_required_columns=quality[
+                "missing_required_columns"
+            ].map(lambda cols: ", ".join(cols) if cols else "—"),
+        ),
+        hide_index=True,
+        column_order=[
+            "repository_name", "dataset", "status", "total_records",
+            "duplicate_records", "missing_values",
+            "missing_required_columns", "empty_dataset",
+        ],
+        column_config={
+            "repository_name": "Repository",
+            "dataset": "Dataset",
+            "status": "Status",
+            "total_records": st.column_config.NumberColumn(
+                "Records", format="%d"
+            ),
+            "duplicate_records": st.column_config.NumberColumn(
+                "Duplicates", format="%d"
+            ),
+            "missing_values": st.column_config.NumberColumn(
+                "Missing values", format="%d"
+            ),
+            "missing_required_columns": "Missing columns",
+            "empty_dataset": st.column_config.CheckboxColumn("Empty"),
+        },
+    )

@@ -216,3 +216,26 @@ def test_storage_pipeline_partial_collection(mock_db_class):
     )
 
     mock_db.close.assert_called_once()
+
+@patch("src.storage_pipeline.DatabaseManager")
+def test_storage_pipeline_saves_data_quality(mock_db_class):
+    mock_db = mock_db_class.return_value
+    mock_db.save_repository.return_value = 10
+    mock_db.start_collection_run.return_value = 25
+
+    quality = {"commits": {"status": "passed", "total_records": 1}}
+
+    processed_data = {
+        "repository": pd.DataFrame([
+            {"repository_name": "octo/alpha",
+             "html_url": "https://github.com/octo/alpha"}
+        ]),
+        "languages": pd.DataFrame(),
+        "contributors": pd.DataFrame(),
+        "commits": pd.DataFrame(),
+        "data_quality": quality,
+    }
+
+    assert StoragePipeline().run(processed_data) is True
+
+    mock_db.save_data_quality.assert_called_once_with(10, 25, quality)

@@ -169,3 +169,39 @@ def test_close_database_connection(manager_setup):
     manager.close()
 
     connection.close.assert_called_once()
+
+
+def test_save_data_quality(manager_setup):
+    import json
+
+    manager, connection = manager_setup
+    cursor = connection.cursor.return_value
+
+    manager.save_data_quality(1, 2, {
+        "commits": {
+            "status": "failed",
+            "total_records": 5,
+            "duplicate_records": 1,
+            "missing_values": 2,
+            "missing_values_by_column": {"message": 2},
+            "missing_required_columns": ["sha"],
+            "empty_dataset": False,
+        }
+    })
+
+    query, records = cursor.executemany.call_args.args
+
+    assert "INSERT INTO data_quality_results" in query
+    assert records == [(
+        1, 2, "commits", "failed", 5, 1, 2,
+        json.dumps({"message": 2}), json.dumps(["sha"]), False
+    )]
+    connection.commit.assert_not_called()
+
+
+def test_save_data_quality_skips_empty(manager_setup):
+    manager, connection = manager_setup
+
+    manager.save_data_quality(1, 2, {})
+
+    connection.cursor.assert_not_called()
