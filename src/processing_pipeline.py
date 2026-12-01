@@ -1,8 +1,11 @@
+
 from src.processors.repository_processor import RepositoryProcessor
 from src.processors.language_processor import LanguageProcessor
 from src.processors.contributor_processor import ContributorProcessor
 from src.processors.commit_processor import CommitProcessor
+
 from src.analytics.data_quality import DataQuality
+from src.analytics.repository_analytics import RepositoryAnalytics
 
 
 class ProcessingPipeline:
@@ -13,7 +16,9 @@ class ProcessingPipeline:
         self.language_processor = LanguageProcessor()
         self.contributor_processor = ContributorProcessor()
         self.commit_processor = CommitProcessor()
+
         self.data_quality = DataQuality()
+        self.repository_analytics = RepositoryAnalytics()
 
     def run(self, raw_data):
 
@@ -85,25 +90,58 @@ class ProcessingPipeline:
             print(f"  Missing values: {result['missing_values']}")
             print(f"  Empty dataset: {result['empty_dataset']}")
 
+            if result["missing_values_by_column"]:
+                print(
+                    "  Missing values by column:",
+                    result["missing_values_by_column"]
+                )
+
             if result["missing_required_columns"]:
                 print(
                     "  Missing required columns:",
                     result["missing_required_columns"]
                 )
 
+        # REPOSITORY ANALYTICS
+
+        print("\n================================")
+        print("     REPOSITORY ANALYTICS")
+        print("================================")
+
+        repository_metrics = self.repository_analytics.calculate_metrics(
+            repository_df
+        )
+
+        processed_data["repository_metrics"] = repository_metrics
+
+        if repository_metrics:
+
+            for metric, value in repository_metrics.items():
+
+                print(f"{metric.replace('_', ' ').title()}: {value}")
+
+        else:
+            print("[WARNING] Repository metrics unavailable.")
+
+        # PROCESSING SUMMARY
+
         print("\n================================")
         print("      PROCESSING SUMMARY")
         print("================================")
 
-        for name, dataframe in processed_data.items():
+        for name in [
+            "repository",
+            "languages",
+            "contributors",
+            "commits"
+        ]:
 
-            if hasattr(dataframe, "__len__") and not isinstance(
-                dataframe, dict
-            ):
-                print(
-                    f"{name.title()}: "
-                    f"{len(dataframe)} records"
-                )
+            dataframe = processed_data[name]
+
+            print(
+                f"{name.title()}: "
+                f"{len(dataframe)} records"
+            )
 
         print("\nData processing completed successfully.")
 
