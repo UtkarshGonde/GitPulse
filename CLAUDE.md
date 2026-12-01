@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-GitPulse — GitHub Activity Analytics and Repository Intelligence Dashboard. A Python ETL pipeline that pulls public repository data from the GitHub REST API, cleans it with pandas, and stores it in PostgreSQL. Streamlit/Plotly are in `requirements.txt` but no dashboard code exists yet.
+GitPulse — GitHub Activity Analytics and Repository Intelligence Dashboard. A Python ETL pipeline that pulls public repository data from the GitHub REST API, cleans it with pandas, and stores it in PostgreSQL, plus a Streamlit + Plotly dashboard that reads it back.
 
 ## Commands
 
@@ -19,6 +19,7 @@ pytest tests/test_pipeline.py::test_pipeline_partial             # one test
 python database/create_tables.py      # apply database/schema.sql (idempotent, CREATE TABLE IF NOT EXISTS)
 python run_full_pipeline.py           # interactive: username -> pick repos -> extract/process/store
 python run_pipeline.py                # interactive: extract only for a single owner/repo, no DB
+streamlit run app.py                  # dashboard on http://localhost:8501 (reads Postgres; data cached 5 min)
 ```
 
 CI (`.github/workflows/ci.yml`) runs `pytest -v` on Python 3.11 for pushes/PRs to `main`. There is no linter configured.
@@ -50,6 +51,8 @@ Three stages, each a class with a `run()` method, chained by `run_full_pipeline.
 
 4. **Read / analyse** (for the dashboard) — `database/analytics_queries.py::AnalyticsQueries` returns DataFrames (read-only; rolls back after each read). Pure-pandas analytics in `src/analytics/` (`commit_analytics`, `contributor_analytics`, `language_analytics`, `run_analytics`, `repository_analytics.compare_repositories`) take those DataFrames and return summary dicts / chart-ready DataFrames; they never touch the DB.
 
+5. **Dashboard** — `app.py` builds `st.navigation` over callable pages in `dashboard/views/` (overview, repository, compare, health). Every view gets data via `dashboard.data.get_data()` (one cached load of all tables into a `DashboardData`), and builds figures with pure functions in `dashboard/charts.py`. Chart colors come from the fixed palette in `charts.PALETTE` (light/dark steps, max 8 series); `repository_colors` keeps each repository's color stable across filters — don't assign colors by position in a filtered list.
+
 ### Database (`database/schema.sql`)
 
 `repositories` is upserted on `(repository_name, html_url)`. Every collection creates a `collection_runs` row (status ∈ `running|success|failed|partial`, enforced by CHECK). `languages` and `contributors` are snapshots per run (unique on `repository_id, run_id, ...`), while `commits` are deduplicated across runs (unique on `repository_id, sha`). Child tables FK to `repositories` with `ON DELETE CASCADE`. Consequently, read commits per repository (their `run_id` is the run that first saw them), but read languages/contributors from the latest `run_id` present in that table for the repo.
@@ -62,4 +65,4 @@ Three stages, each a class with a `run()` method, chained by `run_full_pipeline.
 
 ## Testing conventions
 
-Tests mock dependencies at the import site of the module under test (patch `src.api.github_client.time.sleep` when testing retries), e.g. `@patch("src.pipeline.CommitCollector")`, `@patch("src.storage_pipeline.DatabaseManager")`, or `monkeypatch.setattr("database.db_manager.get_connection", ...)`. No test touches the network or a real database.
+Tests mock dependencies at the import site of the module under test (patch `src.api.github_client.time.sleep` when testing retries), e.g. `@patch("src.pipeline.CommitCollector")`, `@patch("src.storage_pipeline.DatabaseManager")`, or `monkeypatch.setattr("database.db_manager.get_connection", ...)`. No test touches the network or a real database. Dashboard page tests run views through `streamlit.testing.v1.AppTest.from_string` with `dashboard.data.get_data` monkeypatched to fixture data. When using `AppTest.from_file`, pass an absolute path (relative paths resolve against the caller's directory and the run times out).

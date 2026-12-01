@@ -42,12 +42,12 @@ Status legend: [x] done · [~] in progress · [ ] to do
 - [x] Unit tests for each analytics function and query (mocked DB)
 
 ## Phase 4 — Streamlit dashboard
-- [ ] App entry point (e.g. `app.py`) launched with `streamlit run app.py`
-- [ ] Overview page: all tracked repos with key metrics
-- [ ] Repo detail page: commit trend chart, contributors chart, language pie or bar chart (Plotly)
-- [ ] Comparison page: pick several repos and compare them
-- [ ] Pipeline health page: collection runs, statuses, data quality results
-- [ ] Optional: start a new collection from the dashboard (username → repos)
+- [x] App entry point `app.py` launched with `streamlit run app.py`
+- [x] Overview page: all tracked repos with key metrics, commit trend, portfolio languages
+- [x] Repo detail page: monthly and weekday commits, top authors, contributors, languages, bus factor
+- [x] Comparison page: pick up to 8 repos, compare a metric and commit trends
+- [x] Pipeline health page: collection runs, statuses, errors (data quality waits on persisting it, see Phase 3)
+- [ ] Optional: start a new collection from the dashboard (username → repos), not done; collection stays in the CLI for now
 
 ## Phase 5 — Hardening and docs
 - [ ] Replace `print()` with `logging`, writing to `logs/`
