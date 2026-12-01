@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 
 from unittest.mock import patch
 
@@ -176,3 +177,21 @@ def test_commit_collector_failure(mock_client_class):
     result = collector.collect_commits("python", "cpython")
 
     assert result is None
+
+
+@patch("src.collectors.commit_collector.GitHubClient")
+def test_commit_collector_requests_last_12_months(mock_client_class):
+    mock_client_class.return_value.get_repository_commits.return_value = []
+
+    before = datetime.now(timezone.utc)
+
+    CommitCollector().collect_commits("python", "cpython")
+
+    kwargs = (
+        mock_client_class.return_value
+        .get_repository_commits.call_args.kwargs
+    )
+
+    expected = before - timedelta(days=CommitCollector.HISTORY_DAYS)
+
+    assert abs((kwargs["since"] - expected).total_seconds()) < 5
