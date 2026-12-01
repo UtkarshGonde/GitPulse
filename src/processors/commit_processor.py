@@ -32,7 +32,11 @@ class CommitProcessor:
         )
 
         df["commit_month"] = (
-            df["commit_date"].dt.to_period("M").astype(str)
+            df["commit_date"]
+            .dt.tz_convert("UTC")
+            .dt.tz_localize(None)
+            .dt.to_period("M")
+            .astype(str)
         )
 
         return df.reset_index(drop=True)

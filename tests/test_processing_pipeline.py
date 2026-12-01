@@ -1,3 +1,4 @@
+
 from unittest.mock import patch
 
 import pandas as pd
@@ -19,7 +20,11 @@ def test_processing_pipeline_includes_data_quality(
 ):
 
     mock_repository.return_value.process.return_value = pd.DataFrame({
-        "repository_name": ["test/repo"]
+        "repository_name": ["test/repo"],
+        "stars": [10],
+        "forks": [2],
+        "watchers": [5],
+        "open_issues": [1]
     })
 
     mock_language.return_value.process.return_value = pd.DataFrame()
@@ -32,6 +37,7 @@ def test_processing_pipeline_includes_data_quality(
             "total_records": 1,
             "duplicate_records": 0,
             "missing_values": 0,
+            "missing_values_by_column": {},
             "empty_dataset": False,
             "missing_required_columns": []
         }
